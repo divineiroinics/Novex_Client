@@ -30,7 +30,7 @@ jobs:
           java-version: "25"
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "9.6.0"
+          gradle-version: "9.8.0"
       - name: Build NOVEX Minecraft for Fabric 26.3
         run: gradle --no-daemon -p novex-minecraft clean build
       - name: Upload development jar
