@@ -15,6 +15,14 @@ public final class NovexClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         NovexModules.initialize();
-        LOGGER.info("NOVEX Minecraft initialized. Module registry ready.");
+
+        var installedPerformanceMods = NovexPerformanceMods.installed();
+        LOGGER.info("NOVEX Minecraft initialized. {} performance mods detected.",
+                installedPerformanceMods.size());
+        installedPerformanceMods.forEach(mod ->
+                LOGGER.info("Detected {} {} ({})",
+                        mod.definition().name(),
+                        mod.version(),
+                        mod.definition().area()));
     }
 }
