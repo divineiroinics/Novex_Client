@@ -1,0 +1,41 @@
+name: NOVEX Minecraft (Fabric)
+
+on:
+  push:
+    branches: [novex/minecraft-foundation]
+    paths:
+      - "novex-minecraft/**"
+      - ".github/workflows/novex-minecraft-fabric.yml"
+  pull_request:
+    paths:
+      - "novex-minecraft/**"
+      - ".github/workflows/novex-minecraft-fabric.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novex-minecraft-fabric-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+      - name: Build NOVEX Minecraft for Fabric 26.3
+        run: gradle --no-daemon -p novex-minecraft clean build
+      - name: Upload development jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOVEX-Minecraft-Fabric-26.3
+          path: novex-minecraft/build/libs/*.jar
+          if-no-files-found: error
