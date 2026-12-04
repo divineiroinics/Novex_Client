@@ -1,11 +1,11 @@
 package org.xirx.novex;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import org.lwjgl.glfw.GLFW;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -13,21 +13,26 @@ import org.slf4j.LoggerFactory;
 public final class NovexClient implements ClientModInitializer {
     public static final String MOD_ID = "novex";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
-    private static KeyBinding openMenuKey;
+    private static KeyMapping openMenuKey;
 
     @Override
     public void onInitializeClient() {
         NovexModules.initialize();
-        openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+
+        KeyMapping.Category category = KeyMapping.Category.register(
+                ResourceLocation.fromNamespaceAndPath(MOD_ID, "main"));
+        openMenuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.novex.open_menu",
-                InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_RIGHT_SHIFT,
-                "category.novex"
+                InputConstants.Type.KEYSYM,
+                InputConstants.KEY_RIGHT_SHIFT,
+                category
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (openMenuKey.wasPressed()) {
-                if (client.currentScreen == null) client.setScreen(new NovexScreen(null));
+            while (openMenuKey.consumeClick()) {
+                if (client.player != null) {
+                    client.gui.setScreen(new NovexScreen(client.gui.screen()));
+                }
             }
         });
 
