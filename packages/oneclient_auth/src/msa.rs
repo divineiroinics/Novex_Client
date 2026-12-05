@@ -14,10 +14,9 @@ use tokio::net::TcpListener;
 use url::Url;
 use uuid::Uuid;
 
-use super::data::{AccountKind, BrowserLogin, DeviceCodeLogin, LoginPageCopy, MinecraftAccount};
+use super::data::{AccountKind, BrowserLogin, DeviceCodeLogin, MinecraftAccount};
 use super::error::{MinecraftAuthError, MinecraftAuthStep, friendly_xbox_error};
 use oneclient_common::constants::{MICROSOFT_CLIENT_ID, MINECRAFT_SCOPES};
-use oneclient_common::escape_markup;
 
 const DEVICE_CODE_URL: &str = "https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode";
 
@@ -96,13 +95,11 @@ pub struct PendingBrowserLogin {
     pkce_verifier: String,
     redirect_uri: String,
     csrf_state: String,
-    page_copy: LoginPageCopy,
 }
 
 #[tracing::instrument(level = "debug", skip_all)]
-pub async fn begin_browser_login(
-    page_copy: LoginPageCopy,
-) -> Result<(BrowserLogin, PendingBrowserLogin), MinecraftAuthError> {
+pub async fn begin_browser_login() -> Result<(BrowserLogin, PendingBrowserLogin), MinecraftAuthError>
+{
     let listener = TcpListener::bind("127.0.0.1:0")
         .await
         .map_err(|err| MinecraftAuthError::LoopbackBind(err.to_string()))?;
@@ -138,7 +135,6 @@ pub async fn begin_browser_login(
         pkce_verifier,
         redirect_uri,
         csrf_state,
-        page_copy,
     };
 
     Ok((login, pending))
@@ -166,12 +162,12 @@ async fn wait_for_redirect(pending: &PendingBrowserLogin) -> Result<String, Mine
         let read = stream.read(&mut buf).await.unwrap_or(0);
         let request = String::from_utf8_lossy(&buf[..read]);
         let Some(target) = request.split_whitespace().nth(1) else {
-            respond(&mut stream, RedirectPage::Waiting, &pending.page_copy).await;
+            respond(&mut stream, RedirectPage::Waiting).await;
             continue;
         };
 
         if !target.contains('?') {
-            respond(&mut stream, RedirectPage::Waiting, &pending.page_copy).await;
+            respond(&mut stream, RedirectPage::Waiting).await;
             continue;
         }
 
@@ -194,21 +190,21 @@ async fn wait_for_redirect(pending: &PendingBrowserLogin) -> Result<String, Mine
 
         if let Some(error) = error {
             tracing::warn!(%error, "browser authorization failed");
-            respond(&mut stream, RedirectPage::Failed, &pending.page_copy).await;
+            respond(&mut stream, RedirectPage::Failed).await;
             return Err(MinecraftAuthError::BrowserAuthorizationFailed { error });
         }
 
         if state.as_deref() != Some(pending.csrf_state.as_str()) {
-            respond(&mut stream, RedirectPage::Failed, &pending.page_copy).await;
+            respond(&mut stream, RedirectPage::Failed).await;
             continue;
         }
 
         if let Some(code) = code {
-            respond(&mut stream, RedirectPage::Success, &pending.page_copy).await;
+            respond(&mut stream, RedirectPage::Success).await;
             return Ok(code);
         }
 
-        respond(&mut stream, RedirectPage::Waiting, &pending.page_copy).await;
+        respond(&mut stream, RedirectPage::Waiting).await;
     }
 }
 
@@ -219,8 +215,8 @@ enum RedirectPage {
     Failed,
 }
 
-async fn respond(stream: &mut tokio::net::TcpStream, page: RedirectPage, copy: &LoginPageCopy) {
-    let body = redirect_page_html(page, copy);
+async fn respond(stream: &mut tokio::net::TcpStream, page: RedirectPage) {
+    let body = redirect_page_html(page);
     let response = format!(
         "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
         body.len(),
@@ -230,13 +226,13 @@ async fn respond(stream: &mut tokio::net::TcpStream, page: RedirectPage, copy: &
     let _ = stream.flush().await;
 }
 
-fn redirect_page_html(page: RedirectPage, copy: &LoginPageCopy) -> String {
+fn redirect_page_html(page: RedirectPage) -> String {
     let (accent, glyph, heading, detail) = match page {
         RedirectPage::Waiting => (
             "#2567d8",
             r#"<div class="ring"></div>"#,
-            copy.waiting_heading.as_str(),
-            copy.waiting_body.as_str(),
+            "Signing you in",
+            "Finish signing in with Microsoft in this window.",
         ),
         RedirectPage::Success => (
             "#45de2b",
@@ -251,11 +247,9 @@ fn redirect_page_html(page: RedirectPage, copy: &LoginPageCopy) -> String {
             "Something went wrong. Close this tab and try again from NOVEX Client.",
         ),
     };
-    let heading = escape_markup(heading);
-    let detail = escape_markup(detail);
 
     format!(
-        r##"<!doctype html><html><head>
+        r##"<!doctype html><html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NOVEX Client</title>
@@ -294,8 +288,8 @@ p{{font-size:14px;line-height:1.55;color:#6b7280}}
 <body>
   <main class="card">
     <div class="badge">{glyph}</div>
-    <h1 dir="auto">{heading}</h1>
-    <p dir="auto">{detail}</p>
+    <h1>{heading}</h1>
+    <p>{detail}</p>
   </main>
 </body></html>"##
     )

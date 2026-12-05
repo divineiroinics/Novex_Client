@@ -3,11 +3,11 @@ use std::sync::{Arc, Mutex as StdMutex};
 
 use oneclient_events::EventBus;
 use oneclient_net::RequestClient;
-use tokio::sync::{Mutex, MutexGuard};
+use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
-use crate::data::{LoginPageCopy, MicrosoftLoginSession, MinecraftAccount};
+use crate::data::{MicrosoftLoginSession, MinecraftAccount};
 use crate::error::{AuthError, AuthResult, MinecraftAuthError};
 use crate::msa::{self, PendingBrowserLogin};
 use crate::store::{self, CredentialsStore};
@@ -59,21 +59,12 @@ impl AuthService {
         }
     }
 
-    async fn store(&self) -> MutexGuard<'_, CredentialsStore> {
-        let mut store = self.store.lock().await;
-        store.reload_if_changed().await;
-        store
-    }
-
     #[tracing::instrument(skip_all)]
-    pub async fn begin_microsoft_login(
-        &self,
-        page_copy: LoginPageCopy,
-    ) -> AuthResult<MicrosoftLoginSession> {
+    pub async fn begin_microsoft_login(&self) -> AuthResult<MicrosoftLoginSession> {
         tracing::info!("beginning Microsoft login");
         let client = self.net.http();
 
-        let (browser, pending) = msa::begin_browser_login(page_copy).await?;
+        let (browser, pending) = msa::begin_browser_login().await?;
         let device = msa::begin_device_login(client).await?;
 
         let mut logins = self.pending_logins.lock().await;
@@ -236,33 +227,34 @@ impl AuthService {
 
     #[tracing::instrument(skip(self), fields(username = %username))]
     pub async fn add_offline_account(&self, username: String) -> AuthResult<MinecraftAccount> {
-        self.store()
+        self.store
+            .lock()
             .await
             .add_offline_account_and_save(username)
             .await
     }
 
     pub async fn list_accounts(&self) -> Vec<MinecraftAccount> {
-        self.store().await.list_accounts()
+        self.store.lock().await.list_accounts()
     }
 
     pub async fn get_account(&self, id: Uuid) -> Option<MinecraftAccount> {
-        self.store().await.get_account(id).cloned()
+        self.store.lock().await.get_account(id).cloned()
     }
 
     #[tracing::instrument(level = "debug", skip_all)]
     pub async fn default_account(&self) -> AuthResult<Option<MinecraftAccount>> {
-        self.store().await.default_account().await
+        self.store.lock().await.default_account().await
     }
 
     #[tracing::instrument(level = "debug", skip(self), fields(?id))]
     pub async fn set_default_account(&self, id: Option<Uuid>) -> AuthResult<()> {
-        self.store().await.set_default_user(id).await
+        self.store.lock().await.set_default_user(id).await
     }
 
     #[tracing::instrument(skip(self), fields(%id))]
     pub async fn remove_account(&self, id: Uuid) -> AuthResult<()> {
-        self.store().await.remove_account(id).await?;
+        self.store.lock().await.remove_account(id).await?;
         Ok(())
     }
 
@@ -272,7 +264,7 @@ impl AuthService {
     pub async fn mark_signed_out(&self, id: Uuid) -> AuthResult<()> {
         let guard = self.refresh_guard(id);
         let _serialised = guard.lock().await;
-        self.store().await.mark_signed_out(id).await
+        self.store.lock().await.mark_signed_out(id).await
     }
 
     /// Debug aid see [`CredentialsStore::corrupt_refresh_token`]
@@ -280,11 +272,11 @@ impl AuthService {
     pub async fn corrupt_refresh_token(&self, id: Uuid) -> AuthResult<()> {
         let guard = self.refresh_guard(id);
         let _serialised = guard.lock().await;
-        self.store().await.corrupt_refresh_token(id).await
+        self.store.lock().await.corrupt_refresh_token(id).await
     }
 
     pub async fn has_microsoft_account(&self) -> bool {
-        self.store().await.has_microsoft_account()
+        self.store.lock().await.has_microsoft_account()
     }
 
     fn refresh_guard(&self, id: Uuid) -> Arc<Mutex<()>> {
@@ -298,7 +290,8 @@ impl AuthService {
     }
 
     async fn account_snapshot(&self, id: Uuid) -> AuthResult<MinecraftAccount> {
-        self.store()
+        self.store
+            .lock()
             .await
             .get_account(id)
             .cloned()
@@ -340,25 +333,16 @@ impl AuthService {
         tracing::info!(username = %existing.username, "renewing Microsoft access token");
         match msa::refresh_microsoft_account(self.net.http(), &existing).await {
             Ok(refreshed) => {
-                self.store()
+                self.store
+                    .lock()
                     .await
                     .commit_refreshed_account(refreshed.clone())
                     .await?;
                 Ok(refreshed)
             }
             Err(MinecraftAuthError::RefreshTokenRevoked { .. }) => {
-                let mut store = self.store().await;
-                if let Some(current) = store
-                    .get_account(id)
-                    .filter(|current| {
-                        current.refresh_token != existing.refresh_token && !current.needs_sign_in()
-                    })
-                    .cloned()
-                {
-                    return Ok(current);
-                }
                 tracing::warn!(username = %existing.username, "refresh token rejected, marking account signed out");
-                store.mark_signed_out(id).await?;
+                self.store.lock().await.mark_signed_out(id).await?;
                 Err(AuthError::SessionExpired {
                     username: existing.username,
                 })
@@ -384,7 +368,7 @@ impl AuthService {
     /// already shows as needing a sign-in
     #[tracing::instrument(level = "debug", skip_all)]
     pub async fn refresh_all_accounts(&self) -> AuthResult<Vec<MinecraftAccount>> {
-        let ids: Vec<Uuid> = self.store().await.users.keys().copied().collect();
+        let ids: Vec<Uuid> = self.store.lock().await.users.keys().copied().collect();
         let mut refreshed = Vec::with_capacity(ids.len());
 
         for id in ids {
@@ -405,7 +389,8 @@ impl AuthService {
     #[tracing::instrument(level = "debug", skip_all)]
     pub async fn check_expired_sessions(&self) -> bool {
         let ids: Vec<Uuid> = self
-            .store()
+            .store
+            .lock()
             .await
             .users
             .values()
@@ -443,7 +428,7 @@ impl AuthService {
 
     #[tracing::instrument(level = "debug", skip_all)]
     pub async fn default_account_for_launch(&self) -> AuthResult<Option<MinecraftAccount>> {
-        let Some(id) = self.store().await.resolve_default_id().await? else {
+        let Some(id) = self.store.lock().await.resolve_default_id().await? else {
             return Ok(None);
         };
         Ok(Some(self.account_for_launch(id).await?))
@@ -465,17 +450,7 @@ mod tests {
     /// Registers a login the way `begin_microsoft_login` does minus the device
     /// code request which is the only half that needs the network
     async fn register_login(service: &AuthService) -> MicrosoftLoginSession {
-        let page_copy = LoginPageCopy {
-            waiting_heading: "".into(),
-            waiting_body: "".into(),
-            success_heading: "".into(),
-            success_body: "".into(),
-            failed_heading: "".into(),
-            failed_body: "".into(),
-        };
-        let (browser, pending) = msa::begin_browser_login(page_copy)
-            .await
-            .expect("loopback bind");
+        let (browser, pending) = msa::begin_browser_login().await.expect("loopback bind");
 
         service.pending_logins.lock().await.insert(
             browser.state.clone(),
