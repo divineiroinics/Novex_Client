@@ -77,7 +77,7 @@ impl Component for ActiveClusterPanel {
                 .child(LobbyHeroChip);
         };
 
-        let version = format!("{} {}", cluster.mc_version, cluster.mc_loader);
+        let version = cluster.default_name();
         let (title, subtitle) = if cluster.user_created && cluster.kind != ClusterKind::OneClient {
             (cluster.name.clone(), version)
         } else {
