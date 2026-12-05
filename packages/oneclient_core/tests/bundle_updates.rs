@@ -343,7 +343,10 @@ async fn deleted_mod_is_not_re_added_by_another_bundle() {
         .unwrap();
     oneclient_core::dev::seed_bundle_archive(
         &state,
-        named_manifest(SHARED_BUNDLE, vec![managed_file(true), newly_shipped_file()]),
+        named_manifest(
+            SHARED_BUNDLE,
+            vec![managed_file(true), newly_shipped_file()],
+        ),
     )
     .await
     .unwrap();
@@ -3199,7 +3202,11 @@ async fn an_offline_sync_stays_incomplete_until_the_server_answers() {
     let state = oneclient_core::dev::ephemeral_state().await.unwrap();
     let mut content = content_serving(
         &state,
-        vec![("fabric", "/reachable-once.mrpack", mrpack("reachable-once").await)],
+        vec![(
+            "fabric",
+            "/reachable-once.mrpack",
+            mrpack("reachable-once").await,
+        )],
     )
     .await;
     assert!(state.bundles.sync(&content).await.unwrap());

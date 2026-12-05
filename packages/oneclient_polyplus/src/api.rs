@@ -286,7 +286,11 @@ pub(crate) async fn token_for(
     let token = match renewable {
         Some(token) => match refresh(client()?, &token).await {
             Ok(token) => token,
-            Err(err) if err.status().is_some_and(|status| (400..500).contains(&status)) => {
+            Err(err)
+                if err
+                    .status()
+                    .is_some_and(|status| (400..500).contains(&status)) =>
+            {
                 login(client()?, account).await?
             }
             Err(err) => return Err(err),
