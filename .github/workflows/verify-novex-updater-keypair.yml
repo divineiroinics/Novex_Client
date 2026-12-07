@@ -27,8 +27,7 @@ jobs:
             echo "::error::Missing CARGO_PACKAGER_SIGN_PRIVATE_KEY repository secret."
             exit 1
           fi
-          if [ -z "${NOVEX_UPDATER_PUBKEY:-}" ]; then
-            echo "::error::Missing NOVEX_UPDATER_PUBKEY repository variable."
-            exit 1
-          fi
+          # Allow an empty public-key variable during first-time setup so the
+          # verifier can derive and print the safe public key from the private secret.
+          # Copy that output into NOVEX_UPDATER_PUBKEY, then rerun to verify the pair.
           cargo run --quiet --manifest-path scripts/verify-novex-updater-keypair/Cargo.toml
