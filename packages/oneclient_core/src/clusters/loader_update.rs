@@ -45,7 +45,10 @@ pub async fn available_loader_update(
     state: &Arc<LauncherState>,
     cluster: &Cluster,
 ) -> LauncherResult<Option<String>> {
-    if !matches!(cluster.mc_loader, GameLoader::Fabric | GameLoader::Ornithe) {
+    // Every modded loader has an independently versioned runtime. Keep Vanilla
+    // out of this check, but offer updates for Forge, NeoForge, Quilt, Fabric,
+    // and Ornithe rather than silently limiting the feature to Fabric variants.
+    if !cluster.mc_loader.is_modded() {
         return Ok(None);
     }
 
