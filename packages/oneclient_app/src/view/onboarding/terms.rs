@@ -63,14 +63,17 @@ impl Component for OnboardingTerms {
             .as_ref()
             .map(|doc| doc.privacy_version().max(2))
             .unwrap_or(2);
+        // Never send NOVEX users to the upstream Polyfrost legal pages.
+        // Until XIRX publishes NOVEX legal destinations, hide those links
+        // rather than exposing a third-party policy URL.
         let terms_url = document
             .as_ref()
             .map(|doc| doc.terms_url().to_string())
-            .unwrap_or_else(|| oneclient_common::constants::TOS_URL.to_string());
+            .filter(|url| !url.to_ascii_lowercase().contains("polyfrost.org"));
         let privacy_url = document
             .as_ref()
             .map(|doc| doc.privacy_url().to_string())
-            .unwrap_or_else(|| oneclient_common::constants::PRIVACY_URL.to_string());
+            .filter(|url| !url.to_ascii_lowercase().contains("polyfrost.org"));
 
         // This disclosure is part of the privacy text shown before acceptance:
         // Microsoft-authenticated badge verification sends a short-lived
@@ -113,7 +116,10 @@ impl Component for OnboardingTerms {
             ))
             .maybe_child(tabs)
             .child(body)
-            .child(link_row(terms_url, privacy_url))
+            .maybe_child(
+                (terms_url.is_some() || privacy_url.is_some())
+                    .then(|| link_row(terms_url, privacy_url)),
+            )
             .into_element();
 
         let accept_dispatch = dispatch.clone();
@@ -262,19 +268,17 @@ fn fallback_body(error: Option<&str>, query: UseQuery<TermsQuery>) -> Element {
     .into_element()
 }
 
-fn link_row(terms_url: String, privacy_url: String) -> impl IntoElement {
+fn link_row(terms_url: Option<String>, privacy_url: Option<String>) -> impl IntoElement {
     rect()
         .horizontal()
         .width(Size::fill())
         .spacing(10.)
-        .child(external_link_button(
-            t("oneclient.onboarding.terms.link.terms"),
-            terms_url,
-        ))
-        .child(external_link_button(
-            t("oneclient.onboarding.terms.link.privacy"),
-            privacy_url,
-        ))
+        .maybe_child(terms_url.map(|url| {
+            external_link_button(t("oneclient.onboarding.terms.link.terms"), url)
+        }))
+        .maybe_child(privacy_url.map(|url| {
+            external_link_button(t("oneclient.onboarding.terms.link.privacy"), url)
+        }))
         .into_element()
 }
 
