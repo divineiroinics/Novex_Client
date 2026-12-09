@@ -95,7 +95,8 @@ impl BundlesManager {
     #[tracing::instrument(skip_all)]
     pub async fn sync(self: &Arc<Self>, ctx: &ContentCtx) -> ContentResult<bool> {
         let synced = self.sync_catalog(ctx).await;
-        self.incomplete.store(!matches!(synced, Ok(Some(_))), Ordering::Release);
+        self.incomplete
+            .store(!matches!(synced, Ok(Some(_))), Ordering::Release);
         Ok(synced?.unwrap_or(false))
     }
 
@@ -369,7 +370,11 @@ impl BundlesManager {
     async fn fetch_manifest(ctx: &ContentCtx) -> ContentResult<Option<FetchedManifest>> {
         let manifest_path = paths::bundles_dir()?.join("metadata.json");
         let config = ctx.net.config();
-        let channel = if config.nightly_bundles { "nightly" } else { "stable" };
+        let channel = if config.nightly_bundles {
+            "nightly"
+        } else {
+            "stable"
+        };
         // One cache file for both channels: a switch sends the other channel's
         // ETag, misses, and resyncs the catalog onto the new channel's paths
         let url = format!(

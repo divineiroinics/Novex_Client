@@ -313,7 +313,10 @@ impl Actions {
 
     /// Applies the net config before resyncing so the sync fetches the new channel
     pub fn set_nightly_bundles(&self, enabled: bool) {
-        if self.mutate_settings(|s| s.nightly_bundles = enabled).is_none() {
+        if self
+            .mutate_settings(|s| s.nightly_bundles = enabled)
+            .is_none()
+        {
             return;
         }
         let actions = self.clone();
@@ -1633,12 +1636,18 @@ impl Actions {
                         report.imported.iter().map(|row| row.hash.clone()).collect();
                     let duplicates = off_ui({
                         let state = state.clone();
-                        async move { oneclient_core::game::shadowed_bundle_mods(&state, cluster_id).await }
+                        async move {
+                            oneclient_core::game::shadowed_bundle_mods(&state, cluster_id).await
+                        }
                     })
                     .await;
                     let copied = imported.iter().any(|hash| {
                         duplicates.copies.contains_key(hash)
-                            || duplicates.copies.values().flatten().any(|copy| copy == hash)
+                            || duplicates
+                                .copies
+                                .values()
+                                .flatten()
+                                .any(|copy| copy == hash)
                     });
                     // Set before the refetch so the mods list sees it when the new copies arrive
                     if copied {

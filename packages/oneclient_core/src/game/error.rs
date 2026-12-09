@@ -38,7 +38,9 @@ pub enum GameError {
     #[error("this instance is being reset; wait for the reset to finish before launching it")]
     Resetting,
 
-    #[error("the problem mod search is switching this instance's mods; launch it again once that finishes")]
+    #[error(
+        "the problem mod search is switching this instance's mods; launch it again once that finishes"
+    )]
     Diagnosing,
 
     #[error(
@@ -63,7 +65,7 @@ pub enum GameError {
     ModCopyFailed(String),
 
     #[error(
-        "couldn't put {0} into this instance's mods folder; something may be locking it (antivirus, or another copy of the game). Close the game, allow the OneClient folder in your antivirus, and try again"
+        "couldn't put {0} into this instance's mods folder; something may be locking it (antivirus, or another copy of the game). Close the game, allow the NOVEX Client folder in your antivirus, and try again"
     )]
     ModLinkFailed(String),
 

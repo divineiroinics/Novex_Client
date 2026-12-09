@@ -1526,7 +1526,7 @@ mod tests {
         let watch = CrashWatch::new();
         watch.observe("[12:07:59] [Render thread/ERROR]: Couldn't load tcdcommons pack\r");
         watch.observe(
-            "[12:07:59] [Render thread/ERROR]: Failed to open pack C:\\Users\\Some User\\AppData\\Roaming\\OneClient\\clusters\\Fabric 1.21.11\\mods\\tcdcommons-5.1.0+fabric-1.21.11.jar\r",
+            "[12:07:59] [Render thread/ERROR]: Failed to open pack C:\\Users\\Some User\\AppData\\Roaming\\NOVEX Client\\clusters\\Fabric 1.21.11\\mods\\tcdcommons-5.1.0+fabric-1.21.11.jar\r",
         );
         watch.observe(
             "java.util.zip.ZipException: invalid CEN header (bad entry name or comment)\r",

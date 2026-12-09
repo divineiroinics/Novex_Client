@@ -11,8 +11,8 @@ mod stage;
 
 pub mod identity;
 pub mod logs;
-pub mod pack_meta;
 pub mod naming;
+pub mod pack_meta;
 pub mod profiles;
 pub mod schematics;
 pub mod screenshots;

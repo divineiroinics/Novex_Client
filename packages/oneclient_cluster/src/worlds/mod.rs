@@ -257,4 +257,3 @@ async fn zip_meta(path: &Path) -> (Option<String>, Option<PackIcon>) {
     };
     (pack.description, icon)
 }
-
