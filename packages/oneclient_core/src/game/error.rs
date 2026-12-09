@@ -39,6 +39,11 @@ pub enum GameError {
     Resetting,
 
     #[error(
+        "the problem mod search is switching this instance's mods; launch it again once that finishes"
+    )]
+    Diagnosing,
+
+    #[error(
         "this instance's last reset didn't finish; run Reset Instance again from its settings before launching it"
     )]
     ResetUnfinished,
@@ -58,6 +63,11 @@ pub enum GameError {
         "couldn't copy {0} into this instance's mods folder; check free disk space or turn off Copy Mod Files in its settings"
     )]
     ModCopyFailed(String),
+
+    #[error(
+        "couldn't put {0} into this instance's mods folder; something may be locking it (antivirus, or another copy of the game). Close the game, allow the NOVEX Client folder in your antivirus, and try again"
+    )]
+    ModLinkFailed(String),
 
     #[error("failed to spawn the game process: {0}")]
     Spawn(String),

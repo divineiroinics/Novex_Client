@@ -12,7 +12,9 @@ mod stage;
 pub mod identity;
 pub mod logs;
 pub mod naming;
+pub mod pack_meta;
 pub mod profiles;
+pub mod schematics;
 pub mod screenshots;
 pub mod worlds;
 
