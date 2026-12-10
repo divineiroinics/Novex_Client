@@ -1,8 +1,7 @@
 # NOVEX Config build
 
-NOVEX Config is built from the upstream OneConfig source so its existing API,
-mod id, package names, mixin identifiers and compatibility aliases remain
-available to mods that already integrate with OneConfig.
+NOVEX Config is built from the upstream OneConfig source so existing addon
+integrations continue to resolve its compatibility API.
 
 ## Build
 
@@ -24,18 +23,32 @@ Optional environment variables:
 - `NOVEX_CONFIG_OUTPUT_DIR`: output directory (defaults to `dist/novex-config`).
 
 The build overlay changes the Fabric display name, description, author/contact
-metadata and icon. It deliberately retains the `oneconfig` mod id and
-`oneconfigv1` / `oneconfigbootstrap` compatibility aliases. Do not rename
-those identifiers or relocate the `org.polyfrost.oneconfig` API packages:
-existing addons may link against them.
+metadata and icon, and emits `NOVEX-Config-*.jar` filenames. It deliberately
+retains the internal `oneconfig` mod id, `oneconfigv1` /
+`oneconfigbootstrap` aliases and `org.polyfrost.oneconfig` API packages.
+Do not rename those compatibility identifiers: existing addons may link
+against them.
 
 Upstream license and copyright files are retained. The script does not remove
-or rewrite source-file license notices.
+or rewrite source-file license notices. The build fails if the produced Fabric
+jars do not contain the expected NOVEX name, OneConfig mod id and aliases.
+
+## Build coverage
+
+The successful CI artifact contained these upstream targets:
+
+- Fabric: Minecraft 1.21.1, 1.21.11, 26.1, 26.2, 26.3 and 26.4.
+- Ornithe: Minecraft 1.8.9.
+
+These are the targets present in the upstream build at the selected ref, not a
+claim of support for every Minecraft version, snapshot or loader.
 
 ## Integration status
 
-This script produces the NOVEX-branded Config mod jars from source. It does not
-publish them to the remote bundle catalog. To distribute them through NOVEX
-Client, publish the matching jars in the NOVEX bundle service for each
-Minecraft version/loader and validate the actual bundled addon versions in a
-Minecraft launch. A successful source build alone is not a compatibility test.
+CI has built the jars and their embedded Fabric metadata has been inspected.
+The workflow does not publish them to the remote bundle catalog. NOVEX Client
+fetches that catalog from the configured metadata service at
+`/oneclient/bundles/metadata.json`. Publishing requires write access to that
+service and a matching archive entry for each target. The bundled addon
+versions must then be tested in an actual Minecraft launch. A successful
+source build alone is not a compatibility test.
