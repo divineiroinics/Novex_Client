@@ -25,7 +25,7 @@ jobs:
           distribution: temurin
           java-version: "25"
 
-      - name: Build branded OneConfig jars
+      - name: Build and validate NOVEX Config jars
         run: bash scripts/build-novex-config.sh
 
       - name: Upload NOVEX Config jars
