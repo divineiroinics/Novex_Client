@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build NOVEX Config from the upstream OneConfig source while preserving its
-# mod id, Java packages, API symbols, mixin/access-widener names and license files.
-# Those compatibility identifiers are required by existing OneConfig addons.
-
+# Build NOVEX Config from upstream OneConfig without breaking addon compatibility.
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 UPSTREAM_URL="${NOVEX_ONECONFIG_REPOSITORY:-https://github.com/Polyfrost/OneConfig.git}"
 UPSTREAM_REF="${NOVEX_ONECONFIG_REF:-v1}"
@@ -29,8 +26,8 @@ NOVEX_ICON="$ROOT/branding/novex-mark.png"
 [[ -f "$META" ]] || { echo "Upstream Fabric metadata not found: $META" >&2; exit 1; }
 [[ -f "$NOVEX_ICON" ]] || { echo "NOVEX brand icon not found: $NOVEX_ICON" >&2; exit 1; }
 
-# Rebrand only public metadata. Keep id=oneconfig and the provided API aliases
-# intact so existing Polyfrost mods continue resolving their expected API.
+# Change visible branding only. The OneConfig id/API aliases/packages are
+# intentionally retained because existing addons depend on those identifiers.
 python3 - "$META" <<'PY'
 import json, pathlib, sys
 path = pathlib.Path(sys.argv[1])
@@ -44,7 +41,7 @@ data["contact"] = {
 }
 path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 assert data["id"] == "oneconfig", "Compatibility mod id must remain oneconfig"
-assert "oneconfigv1" in data.get("provides", []), "OneConfig API alias must remain"
+assert {"oneconfigv1", "oneconfigbootstrap"}.issubset(set(data.get("provides", []))), "OneConfig compatibility aliases must remain"
 PY
 cp "$NOVEX_ICON" "$ICON"
 
@@ -58,5 +55,40 @@ shopt -s nullglob
 jars=("$WORK_DIR"/build/libs/*.jar)
 (("${#jars[@]}" > 0)) || { echo "OneConfig build produced no distributable jars" >&2; exit 1; }
 rm -f "$OUTPUT_DIR"/*.jar
-cp "${jars[@]}" "$OUTPUT_DIR"/
+
+# Give the deliverables NOVEX filenames; the internal mod id stays "oneconfig".
+for jar in "${jars[@]}"; do
+  filename="$(basename "$jar")"
+  if [[ "$filename" == OneConfig-* ]]; then
+    filename="NOVEX-Config-${filename#OneConfig-}"
+  else
+    filename="NOVEX-Config-$filename"
+  fi
+  cp "$jar" "$OUTPUT_DIR/$filename"
+done
+
+# Fail the build if any Fabric jar lost the expected public branding or API id.
+python3 - "$OUTPUT_DIR" <<'PY'
+import glob, json, pathlib, sys, zipfile
+out = pathlib.Path(sys.argv[1])
+jars = sorted(out.glob("*.jar"))
+if not jars:
+    raise SystemExit("No NOVEX Config jars were staged")
+checked = 0
+for jar in jars:
+    with zipfile.ZipFile(jar) as archive:
+        metadata = [name for name in archive.namelist() if name.endswith("fabric.mod.json")]
+        if not metadata:
+            continue
+        data = json.loads(archive.read(metadata[0]))
+        if data.get("name") != "NOVEX Config" or data.get("id") != "oneconfig":
+            raise SystemExit(f"Branding/API identity validation failed: {jar.name}")
+        if not {"oneconfigv1", "oneconfigbootstrap"}.issubset(set(data.get("provides", []))):
+            raise SystemExit(f"Compatibility aliases missing: {jar.name}")
+        checked += 1
+if checked == 0:
+    raise SystemExit("No Fabric metadata found in staged jars")
+print(f"Validated NOVEX branding and OneConfig compatibility in {checked} jar(s)")
+PY
+
 printf 'Built %s NOVEX Config jar(s) into %s\n' "${#jars[@]}" "$OUTPUT_DIR"
