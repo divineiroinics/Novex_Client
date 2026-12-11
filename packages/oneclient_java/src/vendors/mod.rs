@@ -24,9 +24,11 @@ pub use zulu::ZuluRuntimeProvider;
 
 pub fn runtime_providers() -> Vec<Box<dyn JavaRuntimeProvider>> {
     let mut providers: Vec<Box<dyn JavaRuntimeProvider>> = vec![
-        Box::new(MicrosoftRuntimeProvider),
-        Box::new(ZuluRuntimeProvider),
+        // Temurin's API exposes a version-specific package URL and checksum.
+        // Prefer it over Microsoft's mutable major-only download aliases.
         Box::new(AdoptiumRuntimeProvider),
+        Box::new(ZuluRuntimeProvider),
+        Box::new(MicrosoftRuntimeProvider),
         Box::new(CorrettoRuntimeProvider),
         Box::new(LibericaRuntimeProvider),
         Box::new(MojangRuntimeProvider),
@@ -37,7 +39,7 @@ pub fn runtime_providers() -> Vec<Box<dyn JavaRuntimeProvider>> {
     providers
 }
 
-// For making sure microsoft jdk provider is first
+// Prefer the provider with immutable package metadata as the default
 #[must_use]
 pub fn default_vendor() -> JavaVendor {
     runtime_providers()
