@@ -5,7 +5,6 @@ import io, json, struct, sys, zipfile
 from pathlib import Path
 
 REPLACEMENTS = {
-    "BRAND_POLYFROST": "BRAND_X1R6",
     "Polyfrost/OneConfig (polyfrost.org)": "NOVEX Config (X1R6)",
     "The Polyfrost team": "The X1R6 team",
     "Polyfrosted Dark": "NOVEX Frosted Dark",
