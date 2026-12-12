@@ -67,6 +67,9 @@ for jar in "${jars[@]}"; do
   cp "$jar" "$OUTPUT_DIR/$filename"
 done
 
+# Apply the NOVEX/X1R6 overlay to every distributable jar, including bundled UI modules.
+python3 "$ROOT/scripts/rebrand-novex-config-jars.py" "$OUTPUT_DIR" "$NOVEX_ICON"
+
 # Fail the build if any Fabric jar lost the expected public branding or API id.
 python3 - "$OUTPUT_DIR" <<'PY'
 import glob, json, pathlib, sys, zipfile
