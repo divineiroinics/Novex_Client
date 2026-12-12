@@ -755,6 +755,41 @@ pub async fn confirm_incomplete_install(
 
 static VERSION_INFO_REFRESHED: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
 
+/// Reads installed version metadata without refreshing or downloading anything.
+pub async fn cached_version_info(
+    version: &Version,
+    game_loader: GameLoader,
+    loader: Option<&LoaderVersion>,
+) -> McResult<VersionInfo> {
+    let version_id = loader
+        .map(|it| format!("{}-{}", version.id, it.id))
+        .unwrap_or_else(|| version.id.clone());
+    let dir = paths::versions_dir()?.join(&version_id);
+    let format_version = game_loader.get_format_version();
+    let stem = match loader {
+        Some(_) => format!("{version_id}.{}", game_loader.get_format_name()),
+        None => version_id.clone(),
+    };
+    let path = dir.join(version_info_file_name(&stem, format_version));
+
+    if let Some(cached) = read_cached_version_info(&path).await {
+        return Ok(cached);
+    }
+
+    if loader.is_some() {
+        let legacy = version_info_file_name(&version_id, format_version);
+        if let Some(cached) = read_cached_version_info(&dir.join(legacy))
+            .await
+            .filter(|info| profile_matches_loader(&info.libraries, game_loader))
+        {
+            return Ok(cached);
+        }
+    }
+
+    Err(McError::OfflineCacheMissing(format!("version metadata for {version_id}")))
+}
+
+
 #[tracing::instrument(skip(ctx, progress), level = "debug")]
 pub async fn download_version_info(
     ctx: &McCtx,
