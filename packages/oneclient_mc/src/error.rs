@@ -22,6 +22,9 @@ pub enum McError {
     #[error("failed to fetch metadata")]
     FetchError,
 
+    #[error("offline launch cannot continue because {0} is not cached; connect once and install or repair this profile first")]
+    OfflineCacheMissing(String),
+
     #[error("loader {0} does not use a modded manifest")]
     NotModdedManifest(GameLoader),
 
