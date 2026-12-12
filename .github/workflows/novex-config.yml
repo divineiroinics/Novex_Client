@@ -1,0 +1,37 @@
+name: Build NOVEX Config
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "scripts/build-novex-config.sh"
+      - "scripts/rebrand-novex-config-jars.py"
+      - "branding/novex-mark.png"
+      - "docs/NOVEX_CONFIG.md"
+      - ".github/workflows/novex-config.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout NOVEX
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Build and validate NOVEX Config jars
+        run: bash scripts/build-novex-config.sh
+
+      - name: Upload NOVEX Config jars
+        uses: actions/upload-artifact@v4
+        with:
+          name: novex-config-jars
+          path: dist/novex-config/*.jar
+          if-no-files-found: error

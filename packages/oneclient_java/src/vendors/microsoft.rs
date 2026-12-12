@@ -101,6 +101,19 @@ async fn resolve_package(
         return Ok(None);
     };
 
+    // Microsoft's November 2026 CPU re-spin replaced the Windows 25.0.5.1
+    // archive with 25.0.5.1-1. The un-revisioned aka.ms alias can still return
+    // the old filename while its download target has changed, which produces
+    // a checksum mismatch. Never offer that stale archive; other providers
+    // (Temurin, Zulu, etc.) remain available as safe fallbacks.
+    if is_superseded_windows_25_archive(&build.filename) {
+        tracing::warn!(
+            filename = build.filename,
+            "skipping Microsoft's superseded Java 25 Windows archive"
+        );
+        return Ok(None);
+    }
+
     Ok(Some(
         JavaPackage {
             archive: MICROSOFT_EXT.1,
@@ -166,6 +179,11 @@ fn version_from_filename(filename: &str) -> Option<Vec<u32>> {
     (!parts.is_empty()).then_some(parts)
 }
 
+fn is_superseded_windows_25_archive(filename: &str) -> bool {
+    MICROSOFT_OS == "windows"
+        && filename.starts_with("microsoft-jdk-25.0.5.1-windows-")
+}
+
 /// Microsoft never published a JRE so every link is a kit by construction
 fn checksum_url(major: u32, arch: &str) -> JavaResult<Url> {
     Ok(Url::parse(&format!(
@@ -213,6 +231,19 @@ mod tests {
     use super::*;
 
     const LINE: &str = "bf27a5d6298c736af8daf5b8c883098e83291446e5766118d8a5ea6a2617195d  microsoft-jdk-21.0.12-windows-x64.zip";
+
+    #[test]
+    fn superseded_windows_java_25_archive_is_rejected_but_respin_is_allowed() {
+        assert!(is_superseded_windows_25_archive(
+            "microsoft-jdk-25.0.5.1-windows-x64.zip"
+        ));
+        assert!(!is_superseded_windows_25_archive(
+            "microsoft-jdk-25.0.5.1-1-windows-x64.zip"
+        ));
+        assert!(!is_superseded_windows_25_archive(
+            "microsoft-jdk-25.0.5.2-windows-x64.zip"
+        ));
+    }
 
     #[test]
     fn only_kits_are_ever_requested() {
