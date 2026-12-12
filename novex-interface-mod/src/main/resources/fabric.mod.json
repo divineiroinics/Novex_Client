@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "novex_interface",
+  "version": "${version}",
+  "name": "NOVEX Interface",
+  "description": "The in-game NOVEX control centre for modules, keybinds, HUD, profiles and performance presets.",
+  "authors": ["X1R6"],
+  "contact": {
+    "sources": "https://github.com/divineiroinics/Novex_Client"
+  },
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["org.xirx.novexinterface.NovexInterfaceClient"]
+  },
+  "mixins": ["novex_interface.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "${minecraft_version}",
+    "java": ">=25"
+  }
+}
