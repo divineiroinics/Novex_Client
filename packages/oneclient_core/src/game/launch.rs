@@ -262,7 +262,7 @@ async fn start(
     let (version, updated, loader_version, version_info) = {
         let mut metadata = state.metadata.lock().await;
 
-        let (version, _index, updated, loader_version, version_info) = if offline {
+        let (version, updated, loader_version, version_info) = if offline {
             metadata.initialize_offline().await?;
             let (version, _index, updated) =
                 resolve_minecraft_version_cached(&metadata, &mc_version)?;
