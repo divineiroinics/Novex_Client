@@ -21,7 +21,7 @@ REPLACEMENTS = {
     "One Client": "NOVEX Client",
 }
 def patch_class(data: bytes) -> bytes:
-    if not data.startswith(b"\\xca\\xfe\\xba\\xbe"):
+    if not data.startswith(b"\xca\xfe\xba\xbe"):
         return data
     count = struct.unpack(">H", data[8:10])[0]
     pos, index, out, changed = 10, 1, bytearray(data[:10]), False
@@ -40,7 +40,7 @@ def patch_class(data: bytes) -> bytes:
                 replacement = REPLACEMENTS.get(value)
                 if replacement is not None:
                     encoded = replacement.encode("utf-8")
-                    out += b"\\x01" + struct.pack(">H", len(encoded)) + encoded
+                    out += b"\x01" + struct.pack(">H", len(encoded)) + encoded
                     changed = True
                 else:
                     out += data[start:pos]
@@ -123,7 +123,7 @@ def main():
         raise SystemExit("usage: rebrand-novex-config-jars.py OUTPUT_DIR NOVEX_ICON")
     output, icon = Path(sys.argv[1]), Path(sys.argv[2])
     logo = icon.read_bytes()
-    if len(logo) < 100 or not logo.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+    if len(logo) < 100 or not logo.startswith(b"\x89PNG\r\n\x1a\n"):
         raise SystemExit("Canonical NOVEX icon is missing or invalid")
     jars = sorted(output.glob("*.jar"))
     if not jars: raise SystemExit("No NOVEX Config jars to rebrand")
