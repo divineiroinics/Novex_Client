@@ -22,8 +22,10 @@ jobs:
           distribution: temurin
           java-version: "25"
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.8.0"
       - name: Build NOVEX Interface
-        run: ./gradlew --no-daemon -p novex-interface-mod build
+        run: gradle --no-daemon -p novex-interface-mod build
       - name: Upload mod jar
         uses: actions/upload-artifact@v4
         with:
