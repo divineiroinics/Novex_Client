@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - "scripts/build-novex-config.sh"
+      - "scripts/rebrand-novex-config-jars.py"
       - "branding/novex-mark.png"
       - "docs/NOVEX_CONFIG.md"
       - ".github/workflows/novex-config.yml"
