@@ -30,7 +30,8 @@ use oneclient_discord::Presence;
 use oneclient_events::{CrashModIssue, CrashRemedy, GroupedProgressSession, LaunchStage};
 use oneclient_mc::{
     self as arguments, download_minecraft, download_version_info, game_files_missing,
-    get_loader_version, resolve_minecraft_version,
+    cached_version_info, get_loader_version, get_loader_version_cached,
+    resolve_minecraft_version, resolve_minecraft_version_cached,
 };
 
 pub fn is_running(state: &LauncherState, cluster_id: i64) -> bool {
@@ -111,6 +112,7 @@ async fn start(
     extra_jvm_arg: Option<&str>,
     bundle_budget: Option<Duration>,
 ) -> LauncherResult<LaunchedGame> {
+    let offline = account.is_offline();
     let events = state.services.events.clone();
     let stage = |s: LaunchStage| {
         state.games.set_stage(cluster_id, s);
@@ -189,7 +191,7 @@ async fn start(
         format!("Launching {}", existing.name),
     );
 
-    if existing.uses_bundles()
+    if !offline && existing.uses_bundles()
         && let Err(err) = crate::clusters::apply_bundle_java_override(
             state,
             cluster_id,
@@ -204,6 +206,10 @@ async fn start(
 
     let cluster = if existing.stage == ClusterStage::Ready {
         existing
+    } else if offline {
+        return Err(oneclient_mc::McError::OfflineCacheMissing(
+            "a fully installed Minecraft profile".into(),
+        ).into());
     } else {
         stage(LaunchStage::Downloading);
         match crate::clusters::prepare_cluster_locked(
@@ -224,7 +230,7 @@ async fn start(
             }
         }
     };
-    if cluster.uses_bundles()
+    if !offline && cluster.uses_bundles()
         && let Err(err) = oneclient_content::bundles::install_cluster_bundles(
             cluster_id,
             state.bundles.as_ref(),
@@ -236,11 +242,15 @@ async fn start(
     {
         tracing::warn!(cluster_id, error = %err, "failed to install bundle content");
     }
-    let cluster = match crate::clusters::auto_update_loader(state, &cluster).await {
+    let cluster = if offline {
+        cluster
+    } else {
+        match crate::clusters::auto_update_loader(state, &cluster).await {
         Ok(updated) => updated.unwrap_or(cluster),
         Err(err) => {
             tracing::warn!(cluster_id, error = %err, "failed to update the loader");
             cluster
+        }
         }
     };
 
@@ -252,27 +262,45 @@ async fn start(
     let (version, updated, loader_version, version_info) = {
         let mut metadata = state.metadata.lock().await;
 
-        let (version, _index, updated) =
-            resolve_minecraft_version(&mut metadata, &state.services.mc(), &mc_version).await?;
-
-        let loader_version = get_loader_version(
-            &mut metadata,
-            &state.services.mc(),
-            &mc_version,
-            cluster.mc_loader,
-            cluster.mc_loader_version.as_deref(),
-        )
-        .await?;
-
-        let version_info = download_version_info(
-            &state.services.mc(),
-            Some(&progress),
-            &version,
-            cluster.mc_loader,
-            loader_version.as_ref(),
-            false,
-        )
-        .await;
+        let (version, _index, updated, loader_version, version_info) = if offline {
+            metadata.initialize_offline().await?;
+            let (version, _index, updated) =
+                resolve_minecraft_version_cached(&metadata, &mc_version)?;
+            let loader_version = get_loader_version_cached(
+                &metadata,
+                &mc_version,
+                cluster.mc_loader,
+                cluster.mc_loader_version.as_deref(),
+            )?;
+            let version_info = cached_version_info(
+                &version,
+                cluster.mc_loader,
+                loader_version.as_ref(),
+            )
+            .await;
+            (version, updated, loader_version, version_info)
+        } else {
+            let (version, _index, updated) =
+                resolve_minecraft_version(&mut metadata, &state.services.mc(), &mc_version).await?;
+            let loader_version = get_loader_version(
+                &mut metadata,
+                &state.services.mc(),
+                &mc_version,
+                cluster.mc_loader,
+                cluster.mc_loader_version.as_deref(),
+            )
+            .await?;
+            let version_info = download_version_info(
+                &state.services.mc(),
+                Some(&progress),
+                &version,
+                cluster.mc_loader,
+                loader_version.as_ref(),
+                false,
+            )
+            .await;
+            (version, updated, loader_version, version_info)
+        };
 
         (version, updated, loader_version, version_info)
     };
@@ -331,6 +359,13 @@ async fn start(
     let missing =
         tokio::task::block_in_place(|| game_files_missing(&version_info, &java.os_arch, updated));
     match missing {
+        Ok(true) if offline => {
+            progress.finish();
+            stage(LaunchStage::Exited);
+            return Err(oneclient_mc::McError::OfflineCacheMissing(
+                "Minecraft libraries, assets, or native files".into(),
+            ).into());
+        }
         Ok(true) => {
             tracing::info!(cluster_id, "missing game files; repairing");
             let _ = state
