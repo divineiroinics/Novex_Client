@@ -34,15 +34,26 @@ def patch_class(data: bytes) -> bytes:
             pos += size
             try: value = raw.decode("utf-8")
             except UnicodeDecodeError: value = None
-            # Preserve internal package names, JVM descriptors, and external source URLs.
+            # Rewrite visible text even when it is part of a longer label.
+            # Preserve JVM package/API identifiers and upstream source URLs.
             if value is not None and "org/polyfrost/" not in value and "org.polyfrost" not in value and "://" not in value:
-                replacement = REPLACEMENTS.get(value)
-                if replacement is not None:
-                    encoded = replacement.encode("utf-8")
-                    out += b"\x01" + struct.pack(">H", len(encoded)) + encoded
-                    changed = True
-                else:
-                    out += data[start:pos]
+                replacement = value
+                for old_text, new_text in (
+                    ("OneClient", "NOVEX Client"),
+                    ("One Client", "NOVEX Client"),
+                    ("Polyfrosted Dark", "NOVEX Frosted Dark"),
+                    ("Polyfrosted Light", "NOVEX Frosted Light"),
+                    ("Polyfrosted", "NOVEX Frosted"),
+                    ("Polyfrost", "X1R6"),
+                    ("PolyPlus", "X1R6"),
+                    ("XIRX", "X1R6"),
+                ):
+                    replacement = replacement.replace(old_text, new_text)
+                encoded = replacement.encode("utf-8")
+                if len(encoded) > 65535:
+                    raise ValueError("Rebranded JVM string exceeds class-file limit")
+                out += b"\x01" + struct.pack(">H", len(encoded)) + encoded
+                changed = changed or replacement != value
             else:
                 out += data[start:pos]
         elif tag in (3, 4): pos += 4; out += data[start:pos]
