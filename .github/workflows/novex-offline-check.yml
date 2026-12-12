@@ -1,0 +1,45 @@
+name: NOVEX Offline Mode Check
+
+on:
+  push:
+    branches:
+      - novex/interface-modpack
+    paths:
+      - "packages/oneclient_auth/**"
+      - "packages/oneclient_core/src/game/launch.rs"
+      - "packages/oneclient_java/src/service.rs"
+      - "packages/oneclient_mc/src/**"
+      - "docs/NOVEX_OFFLINE_MODE.md"
+      - ".github/workflows/novex-offline-check.yml"
+  pull_request:
+    paths:
+      - "packages/oneclient_auth/**"
+      - "packages/oneclient_core/src/game/launch.rs"
+      - "packages/oneclient_java/src/service.rs"
+      - "packages/oneclient_mc/src/**"
+      - "docs/NOVEX_OFFLINE_MODE.md"
+      - ".github/workflows/novex-offline-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: novex-offline-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Setup Rust
+        uses: ./.github/actions/setup-rust
+        with:
+          save-cache: true
+          restore-cache: true
+          cache-namespace: novex-offline-cache
+      - name: Check offline auth and launcher
+        run: cargo check --locked -p oneclient_auth -p oneclient_mc -p oneclient_java -p oneclient_core
+      - name: Test offline account support
+        run: cargo test --locked -p oneclient_auth offline_
