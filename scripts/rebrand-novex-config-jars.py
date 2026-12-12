@@ -98,12 +98,12 @@ def patch_archive(source: bytes, logo: bytes, root: bool = False) -> bytes:
                         }
                     elif "authors" in meta:
                         meta["authors"] = ["X1R6"]
-                    data = (json.dumps(meta, ensure_ascii=False, separators=(",", ":")) + "\\n").encode()
+                    data = (json.dumps(meta, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
                 except (UnicodeDecodeError, json.JSONDecodeError):
                     pass
             elif name == "assets/oneconfig/lang/en_us.json":
                 lang = rebrand_values(json.loads(data.decode("utf-8")))
-                data = (json.dumps(lang, ensure_ascii=False, indent=2) + "\\n").encode()
+                data = (json.dumps(lang, ensure_ascii=False, indent=2) + "\n").encode()
             elif name == "oneconfig-icon.png" and root:
                 data = logo
             elif name == "META-INF/MANIFEST.MF":
