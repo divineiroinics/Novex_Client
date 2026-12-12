@@ -34,7 +34,7 @@ path = pathlib.Path(sys.argv[1])
 data = json.loads(path.read_text(encoding="utf-8"))
 data["name"] = "NOVEX Config"
 data["description"] = "NOVEX Config — manage compatible Minecraft mod settings in one place."
-data["authors"] = ["XIRX"]
+data["authors"] = ["X1R6"]
 data["contact"] = {
     "sources": "https://github.com/divineiroinics/Novex_Client",
     "issues": "https://github.com/divineiroinics/Novex_Client/issues"
