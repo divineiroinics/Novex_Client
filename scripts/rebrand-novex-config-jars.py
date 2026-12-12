@@ -72,6 +72,7 @@ def rebrand_values(value):
 def patch_archive(source: bytes, logo: bytes, root: bool = False) -> bytes:
     source_zip = zipfile.ZipFile(io.BytesIO(source))
     target = io.BytesIO()
+    needs_brand_asset = False
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as out:
         for info in source_zip.infolist():
             name = info.filename
@@ -83,6 +84,8 @@ def patch_archive(source: bytes, logo: bytes, root: bool = False) -> bytes:
                 data = patch_archive(data, logo, False)
             elif name.endswith(".class"):
                 data = patch_class(data)
+                if b"assets/oneconfig/brand/by-x1r6.svg" in data:
+                    needs_brand_asset = True
             elif name.endswith("fabric.mod.json"):
                 try:
                     meta = json.loads(data.decode("utf-8"))
@@ -109,7 +112,7 @@ def patch_archive(source: bytes, logo: bytes, root: bool = False) -> bytes:
                 text = data.decode("utf-8", errors="replace")
                 data = text.replace("Polyfrost", "X1R6").replace("PolyPlus", "X1R6").encode()
             out.writestr(info, data)
-        if root:
+        if root or needs_brand_asset:
             import base64
             svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">'
                    f'<image width="256" height="256" href="data:image/png;base64,{base64.b64encode(logo).decode()}"/></svg>').encode()
