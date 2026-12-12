@@ -205,6 +205,23 @@ impl JavaService {
 
     /// A recorded JRE is kept only as a fallback so a system scan gets its
     /// chance to turn up a JDK of the same major first
+    /// Resolves an already installed Java runtime without downloading or
+    /// prompting for an installer. Used by offline Minecraft launches.
+    #[tracing::instrument(level = "debug", skip(self))]
+    pub async fn prepare_offline(&self, major: u32) -> JavaResult<JavaRuntime> {
+        if let Some(runtime) = self.best_recorded_for_major(major).await? {
+            return Ok(runtime);
+        }
+
+        let located = crate::locate::locate_java().await?;
+        self.register_located(&located).await?;
+        if let Some((path, info)) = crate::locate::best_for_major(&located, major) {
+            return self.persist(path, info).await;
+        }
+
+        Err(JavaError::MissingJava)
+    }
+
     #[tracing::instrument(level = "debug", skip(self, progress))]
     pub async fn prepare(
         &self,
