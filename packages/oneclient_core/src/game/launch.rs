@@ -347,10 +347,14 @@ async fn start(
             .map(|v| v.major_version)
             .ok_or(GameError::MissingJavaVersion)?;
 
-        state
-            .java
-            .prepare(major, search_for_java, false, None)
-            .await?
+        if offline {
+            state.java.prepare_offline(major).await?
+        } else {
+            state
+                .java
+                .prepare(major, search_for_java, false, None)
+                .await?
+        }
     };
 
     // Stats every library and the asset tree, the same work `plan_downloads`
