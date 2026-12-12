@@ -36,7 +36,7 @@ def patch_class(data: bytes) -> bytes:
             try: value = raw.decode("utf-8")
             except UnicodeDecodeError: value = None
             # Preserve internal package names, JVM descriptors, and external source URLs.
-            if value is not None and "/" not in value and "org.polyfrost" not in value and "polyfrost.org" not in value:
+            if value is not None and "org/polyfrost/" not in value and "org.polyfrost" not in value and "polyfrost.org" not in value:
                 replacement = REPLACEMENTS.get(value)
                 if replacement is not None:
                     encoded = replacement.encode("utf-8")
