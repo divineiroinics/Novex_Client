@@ -1568,6 +1568,25 @@ pub async fn get_loader_version(
     }
 }
 
+/// Resolves a Minecraft version using only the manifest already on disk.
+pub fn resolve_minecraft_version_cached(
+    metadata: &MetadataStore,
+    mc_version: &str,
+) -> McResult<(Version, usize, bool)> {
+    let manifest = metadata.get_vanilla()?;
+    let version_index = manifest
+        .versions
+        .iter()
+        .position(|it| it.id == mc_version)
+        .ok_or_else(|| McError::InvalidVersion(mc_version.to_string()))?;
+    let versions = &manifest.versions;
+    Ok((
+        versions[version_index].clone(),
+        version_index,
+        is_version_updated(version_index, versions),
+    ))
+}
+
 #[tracing::instrument(skip(metadata, ctx), level = "debug")]
 pub async fn resolve_minecraft_version(
     metadata: &mut MetadataStore,
