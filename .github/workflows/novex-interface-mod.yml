@@ -1,0 +1,32 @@
+name: Build NOVEX Interface (26.3 Fabric)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - novex/interface-modpack
+    paths:
+      - "novex-interface-mod/**"
+      - ".github/workflows/novex-interface-mod.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build NOVEX Interface
+        run: ./gradlew --no-daemon -p novex-interface-mod build
+      - name: Upload mod jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOVEX-Interface-26.3-Fabric
+          path: novex-interface-mod/build/libs/*.jar
+          if-no-files-found: error
