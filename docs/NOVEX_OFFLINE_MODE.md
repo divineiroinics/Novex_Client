@@ -27,4 +27,4 @@ An offline account is not a Microsoft-authenticated account and does not grant a
 
 ## Current implementation scope
 
-The launcher now has a cache-only launch path for offline accounts: it bypasses loader auto-updates, online manifest resolution, version-metadata downloads, game-file repair downloads and Java installation prompts/downloads. It requires a complete local installation. This code still needs CI compilation and real disconnected-network testing before being called release-ready.
+The launcher now has a cache-only launch path for offline accounts: it bypasses loader auto-updates, online manifest resolution, version-metadata downloads, game-file repair downloads and Java installation prompts/downloads. It requires a complete local installation. The offline auth, Minecraft, Java and core crates pass the dedicated GitHub Actions `cargo check`; the offline-account tests also pass. A real disconnected-network launch test on a prepared Minecraft profile is still required before this can be called release-ready.
