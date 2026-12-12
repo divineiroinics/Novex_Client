@@ -91,6 +91,22 @@ impl MetadataStore {
         .ok_or_else(|| McError::FetchError)
     }
 
+    /// Loads only the locally persisted manifests. This path never performs
+    /// HTTP requests and is used by offline-profile launches.
+    #[tracing::instrument(skip_all)]
+    pub async fn initialize_offline(&mut self) -> McResult<()> {
+        let path = paths::caches_dir()?.join("metadata.json");
+        if !path.exists() {
+            return Err(McError::OfflineCacheMissing("Minecraft/loader manifests".into()));
+        }
+
+        self.inner = polyio::read_json::<MetadataInner>(&path).await?;
+        self.version_loader_cache.clear();
+        self.pending = None;
+        self.initialized = true;
+        Ok(())
+    }
+
     #[tracing::instrument(skip_all)]
     pub async fn initialize(&mut self, ctx: &McCtx) -> McResult<()> {
         let path = paths::caches_dir()?.join("metadata.json");
