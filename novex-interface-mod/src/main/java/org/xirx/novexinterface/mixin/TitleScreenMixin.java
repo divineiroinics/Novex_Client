@@ -1,10 +1,10 @@
 package org.xirx.novexinterface.mixin;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -21,7 +21,7 @@ public abstract class TitleScreenMixin extends Screen {
     private void novex$addControlCenterButton(CallbackInfo ci) {
         this.addRenderableWidget(Button.builder(
                 Component.literal("NOVEX"),
-                button -> Minecraft.getInstance().setScreen(new NovexControlScreen(this))
+                button -> Minecraft.getInstance().gui.setScreen(new NovexControlScreen(this))
         ).bounds(this.width - 104, 8, 96, 20).build());
     }
 }
